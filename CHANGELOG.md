@@ -1,5 +1,10 @@
 # Latch Nextflow Changelog
 
+## 3.0.33
+
+## Fixed
+* A pod submit that is retried after it already went through no longer aborts the run
+
 ## 3.0.32
 
 ## Fixed
