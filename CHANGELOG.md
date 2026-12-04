@@ -1,5 +1,12 @@
 # Latch Nextflow Changelog
 
+## 3.0.32
+
+## Fixed
+* Tasks now move to `RUNNING`, so `maxSubmitAwait` no longer kills tasks that have started
+* A task resubmitted after a submit timeout is registered as a new attempt
+* A task registration that already exists no longer aborts the run
+
 ## 3.0.7
 
 ## Added
