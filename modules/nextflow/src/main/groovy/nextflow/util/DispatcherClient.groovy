@@ -216,26 +216,33 @@ class DispatcherClient {
     }
 
     void submitPod(int taskExecutionId, Map pod) {
-        client.execute("""
-            mutation UpdateTaskExecution(\$taskExecutionId: BigInt!, \$podSpec: String!) {
-                updateNfTaskExecutionInfo(
-                    input: {
-                        id: \$taskExecutionId,
-                        patch: {
-                            status: QUEUED,
-                            podSpec: \$podSpec
-                        },
+        try {
+            client.execute("""
+                mutation UpdateTaskExecution(\$taskExecutionId: BigInt!, \$podSpec: String!) {
+                    updateNfTaskExecutionInfo(
+                        input: {
+                            id: \$taskExecutionId,
+                            patch: {
+                                status: QUEUED,
+                                podSpec: \$podSpec
+                            },
+                        }
+                    ) {
+                        clientMutationId
                     }
-                ) {
-                    clientMutationId
                 }
+                """,
+                [
+                    taskExecutionId: taskExecutionId,
+                    podSpec: JsonOutput.toJson(pod)
+                ]
+            )
+        } catch (GQLQueryException e) {
+            Map s = getTaskStatus(taskExecutionId)
+            if (s == null || s.status == 'UNDEFINED') {
+                throw e
             }
-            """,
-            [
-                taskExecutionId: taskExecutionId,
-                podSpec: JsonOutput.toJson(pod)
-            ]
-        )
+        }
     }
 
     void updateTaskStatus(int taskExecutionId, String status) {
