@@ -95,6 +95,7 @@ class DispatcherClient {
             return 1
         }
 
+        GQLQueryException createError
         try {
             Map res = client.execute("""
                 mutation CreateTaskInfo(\$processNodeId: BigInt!, \$index: BigInt!, \$tag: String) {
@@ -125,9 +126,7 @@ class DispatcherClient {
 
             return ((res.nfTaskInfo as Map).id as String).toInteger()
         } catch (GQLQueryException e) {
-            if (!e.message.contains("duplicate key value violates unique constraint")) {
-                throw e
-            }
+            createError = e
         }
 
         Map res = client.execute("""
@@ -144,7 +143,7 @@ class DispatcherClient {
         )["nfTaskInfoByProcessNodeIdAndIndex"] as Map
 
         if (res == null)
-            throw new RuntimeException("failed to get task id for: processNodeId=${processNodeId} index=${index}")
+            throw createError
 
         return (res.id as String).toInteger()
     }
