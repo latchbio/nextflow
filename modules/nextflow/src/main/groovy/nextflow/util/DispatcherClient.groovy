@@ -154,6 +154,7 @@ class DispatcherClient {
             return 1
         }
 
+        GQLQueryException createError
         try {
             Map res = client.execute("""
                 mutation CreateTaskExecutionInfo(\$taskId: BigInt!, \$attemptIdx: BigInt!, \$hash: String, \$status: TaskExecutionStatus!) {
@@ -193,9 +194,7 @@ class DispatcherClient {
 
             // note(rahul): the gql client uses the HTTP Retry Client. As a result, it may retry a request after
             // successfully committing the row to the DB (for example, if the connection fails)
-            if (!e.message.contains("duplicate key value violates unique constraint")) {
-                throw e
-            }
+            createError = e
         }
 
         Map res = client.execute("""
@@ -212,7 +211,7 @@ class DispatcherClient {
         )["nfTaskExecutionInfoByTaskIdAndAttemptIdx"] as Map
 
         if (res == null)
-            throw new RuntimeException("failed to get task execution id for: taskId=${taskId} attemptIdx=${attemptIdx}")
+            throw createError
 
         return (res.id as String).toInteger()
     }

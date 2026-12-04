@@ -41,7 +41,7 @@ abstract class TaskHandler {
         this.task = task
         // rahul: use failCount instead of `.attempt()` because attempt is
         // not incremented for K8s system failures
-        this.attemptIdx = task.failCount
+        this.attemptIdx = task.failCount + task.submitRetries
     }
 
     /** Only for testing purpose */
