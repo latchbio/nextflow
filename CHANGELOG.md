@@ -1,5 +1,11 @@
 # Latch Nextflow Changelog
 
+## 3.0.34
+
+## Fixed
+* A failed request to the Latch API is retried on a new connection, so a run no longer aborts with `request timed out` when the old connection has gone stale
+* API requests time out after 45 seconds instead of 90 and are tried 5 times instead of 3
+
 ## 3.0.33
 
 ## Fixed
