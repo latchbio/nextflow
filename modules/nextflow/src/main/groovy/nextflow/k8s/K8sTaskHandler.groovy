@@ -319,10 +319,10 @@ class K8sTaskHandler extends TaskHandler implements FusionAwareTask {
     @Override
     boolean checkIfRunning() {
         if(isSubmitted()) {
-            def s = dispatcherClient.getTaskStatus(taskExecutionId)
+            Map s = dispatcherClient.getTaskStatus(taskExecutionId)
 
             // include terminated states to allow the handler status to progress
-            if (['RUNNING', 'SUCCEEDED', 'FAILED'].contains(s)) {
+            if (['RUNNING', 'SUCCEEDED', 'FAILED'].contains(s.status)) {
                 status = TaskStatus.RUNNING
                 return true
             }
