@@ -10,9 +10,13 @@ import java.time.Duration
 @Slf4j
 class HttpRetryClient {
 
-    transient private HttpClient client = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
-            .build()
+    transient private volatile HttpClient client = newClient()
+
+    private static HttpClient newClient() {
+        return HttpClient.newBuilder()
+                .connectTimeout(Duration.ofSeconds(10))
+                .build()
+    }
 
     transient private Random random = new Random();
 
@@ -37,6 +41,7 @@ class HttpRetryClient {
                 response = client.send(request, stream ? HttpResponse.BodyHandlers.ofInputStream() : HttpResponse.BodyHandlers.ofString())
             } catch (IOException e) {
                 error = e
+                client = newClient()
                 continue
             }
 

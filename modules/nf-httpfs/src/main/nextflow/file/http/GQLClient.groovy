@@ -41,11 +41,11 @@ class GQLClient {
 
         HttpRequest.Builder requestBuilder =  HttpRequest.newBuilder()
                 .uri(URI.create(this.endpoint))
-                .timeout(Duration.ofSeconds(90))
+                .timeout(Duration.ofSeconds(45))
                 .header("Content-Type", "application/json")
                 .header("Authorization", LatchPathUtils.getAuthHeader())
         HttpRequest req = requestBuilder.POST(HttpRequest.BodyPublishers.ofString(builder.toString())).build()
-        HttpResponse<String> response = this.client.send(req)
+        HttpResponse<String> response = this.client.send(req, 5)
 
         JsonSlurper slurper = new JsonSlurper()
         Map<String, Map> responseObj = slurper.parseText(response.body()) as Map<String, Map>

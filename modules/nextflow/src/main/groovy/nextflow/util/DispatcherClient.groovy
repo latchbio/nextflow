@@ -95,6 +95,7 @@ class DispatcherClient {
             return 1
         }
 
+        GQLQueryException createError
         try {
             Map res = client.execute("""
                 mutation CreateTaskInfo(\$processNodeId: BigInt!, \$index: BigInt!, \$tag: String) {
@@ -125,9 +126,7 @@ class DispatcherClient {
 
             return ((res.nfTaskInfo as Map).id as String).toInteger()
         } catch (GQLQueryException e) {
-            if (!e.message.contains("duplicate key value violates unique constraint")) {
-                throw e
-            }
+            createError = e
         }
 
         Map res = client.execute("""
@@ -144,7 +143,7 @@ class DispatcherClient {
         )["nfTaskInfoByProcessNodeIdAndIndex"] as Map
 
         if (res == null)
-            throw new RuntimeException("failed to get task id for: processNodeId=${processNodeId} index=${index}")
+            throw createError
 
         return (res.id as String).toInteger()
     }
@@ -154,6 +153,7 @@ class DispatcherClient {
             return 1
         }
 
+        GQLQueryException createError
         try {
             Map res = client.execute("""
                 mutation CreateTaskExecutionInfo(\$taskId: BigInt!, \$attemptIdx: BigInt!, \$hash: String, \$status: TaskExecutionStatus!) {
@@ -193,9 +193,7 @@ class DispatcherClient {
 
             // note(rahul): the gql client uses the HTTP Retry Client. As a result, it may retry a request after
             // successfully committing the row to the DB (for example, if the connection fails)
-            if (!e.message.contains("duplicate key value violates unique constraint")) {
-                throw e
-            }
+            createError = e
         }
 
         Map res = client.execute("""
@@ -212,32 +210,39 @@ class DispatcherClient {
         )["nfTaskExecutionInfoByTaskIdAndAttemptIdx"] as Map
 
         if (res == null)
-            throw new RuntimeException("failed to get task execution id for: taskId=${taskId} attemptIdx=${attemptIdx}")
+            throw createError
 
         return (res.id as String).toInteger()
     }
 
     void submitPod(int taskExecutionId, Map pod) {
-        client.execute("""
-            mutation UpdateTaskExecution(\$taskExecutionId: BigInt!, \$podSpec: String!) {
-                updateNfTaskExecutionInfo(
-                    input: {
-                        id: \$taskExecutionId,
-                        patch: {
-                            status: QUEUED,
-                            podSpec: \$podSpec
-                        },
+        try {
+            client.execute("""
+                mutation UpdateTaskExecution(\$taskExecutionId: BigInt!, \$podSpec: String!) {
+                    updateNfTaskExecutionInfo(
+                        input: {
+                            id: \$taskExecutionId,
+                            patch: {
+                                status: QUEUED,
+                                podSpec: \$podSpec
+                            },
+                        }
+                    ) {
+                        clientMutationId
                     }
-                ) {
-                    clientMutationId
                 }
+                """,
+                    [
+                            taskExecutionId: taskExecutionId,
+                            podSpec: JsonOutput.toJson(pod)
+                    ]
+            )
+        } catch (GQLQueryException e) {
+            Map s = getTaskStatus(taskExecutionId)
+            if (s == null || s.status == 'UNDEFINED') {
+                throw e
             }
-            """,
-                [
-                        taskExecutionId: taskExecutionId,
-                        podSpec: JsonOutput.toJson(pod)
-                ]
-        )
+        }
     }
 
     void updateTaskStatus(int taskExecutionId, String status) {
