@@ -1,5 +1,11 @@
 # Latch Nextflow Changelog
 
+## 3.0.35
+
+## Fixed
+* An error page from the Latch API (HTTP 429 or 5xx) is treated as a failed request instead of being parsed as JSON
+* A task status check that fails is retried on the next poll, so a brief API outage no longer aborts the run
+
 ## 3.0.34
 
 ## Fixed
