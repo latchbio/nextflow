@@ -46,6 +46,9 @@ class GQLClient {
             .header("Authorization", LatchPathUtils.getAuthHeader())
         HttpRequest req = requestBuilder.POST(HttpRequest.BodyPublishers.ofString(builder.toString())).build()
         HttpResponse<String> response = this.client.send(req, 5)
+        if (response.statusCode() == 429 || response.statusCode() >= 500) {
+            throw new IOException("${this.endpoint} returned HTTP ${response.statusCode()}")
+        }
 
         JsonSlurper slurper = new JsonSlurper()
         Map<String, Map> responseObj = slurper.parseText(response.body()) as Map<String, Map>

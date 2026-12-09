@@ -38,6 +38,7 @@ import nextflow.k8s.model.PodMountSecret
 import nextflow.k8s.model.PodOptions
 import nextflow.k8s.model.PodSpecBuilder
 import nextflow.k8s.model.PodVolumeClaim
+import nextflow.util.DispatcherClient
 import nextflow.processor.TaskConfig
 import nextflow.processor.TaskProcessor
 import nextflow.processor.TaskRun
@@ -506,6 +507,21 @@ class K8sTaskHandlerTest extends Specification {
         handler.completeTimeMillis == 1515838776000
         result == true
 
+    }
+
+    def 'should keep polling when the task status lookup fails' () {
+        given:
+        def dispatcher = Mock(DispatcherClient)
+        def handler = new K8sTaskHandler(task: new TaskRun(name: 'foo'), dispatcherClient: dispatcher, status: TaskStatus.SUBMITTED)
+
+        when:
+        def running = handler.checkIfRunning()
+        def completed = handler.checkIfCompleted()
+        then:
+        2 * dispatcher.getTaskStatus(_) >> { throw new IOException('HTTP 502') }
+        !running
+        !completed
+        handler.status == TaskStatus.SUBMITTED
     }
 
     def 'should kill a pod' () {
