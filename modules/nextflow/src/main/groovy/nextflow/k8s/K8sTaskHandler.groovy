@@ -350,10 +350,10 @@ class K8sTaskHandler extends TaskHandler implements FusionAwareTask {
     @Override
     boolean checkIfRunning() {
         if(isSubmitted()) {
-            Map s = dispatcherClient.getTaskStatus(taskExecutionId)
+            Map s = pollTaskStatus()
 
             // include terminated states to allow the handler status to progress
-            if (['RUNNING', 'SUCCEEDED', 'FAILED'].contains(s.status)) {
+            if (['RUNNING', 'SUCCEEDED', 'FAILED'].contains(s?.status)) {
                 status = TaskStatus.RUNNING
                 return true
             }
@@ -364,9 +364,9 @@ class K8sTaskHandler extends TaskHandler implements FusionAwareTask {
 
     @Override
     boolean checkIfCompleted() {
-        Map s = dispatcherClient.getTaskStatus(taskExecutionId)
+        Map s = pollTaskStatus()
 
-        if( ['SUCCEEDED', 'FAILED'].contains(s.status) ) {
+        if( ['SUCCEEDED', 'FAILED'].contains(s?.status) ) {
 
             if (s.status == 'FAILED' && s.systemError != null) {
                 task.error = new PodUnschedulableException((String) s.systemError, new Exception("failed to launch pod"))
@@ -395,6 +395,15 @@ class K8sTaskHandler extends TaskHandler implements FusionAwareTask {
         }
 
         return false
+    }
+
+    private Map pollTaskStatus() {
+        try {
+            return dispatcherClient.getTaskStatus(taskExecutionId)
+        } catch (IOException e) {
+            log.warn "[K8s] Cannot get status for task: `$task.name`, retrying next poll | ${e.message}"
+            return null
+        }
     }
 
     protected int readExitFile() {
